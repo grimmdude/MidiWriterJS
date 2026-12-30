@@ -57,6 +57,10 @@ class NoteEvent implements AbstractEvent {
 		this.events = [];
 
 		const ticksPerBeat = options.ticksPerBeat || 128;
+		const tickDuration = Utils.getTickDuration(this.duration, ticksPerBeat);
+
+		// With an explicit start tick each repetition or sequential note starts where the previous one ended.
+		let tick = this.tick;
 
 		// Apply grace note(s) and subtract ticks (currently 1 tick per grace note) from tickDuration so net value is the same
 		if (this.grace) {
@@ -87,7 +91,7 @@ class NoteEvent implements AbstractEvent {
 							delta: Utils.getTickDuration(this.wait, ticksPerBeat),
 							velocity: this.velocity,
 							pitch: p,
-							tick: this.tick,
+							tick,
 						});
 
 					} else {
@@ -99,7 +103,7 @@ class NoteEvent implements AbstractEvent {
 							delta: 0,
 							velocity: this.velocity,
 							pitch: p,
-							tick: this.tick,
+							tick,
 						});
 					}
 
@@ -115,10 +119,10 @@ class NoteEvent implements AbstractEvent {
 						noteOffNew = new NoteOffEvent({
 							channel: this.channel,
 							duration: this.duration,
-							delta: Utils.getTickDuration(this.duration, ticksPerBeat),
+							delta: tickDuration,
 							velocity: this.velocity,
 							pitch: p,
-							tick: this.tick !== null ? Utils.getTickDuration(this.duration, ticksPerBeat) + this.tick : null,
+							tick: tick !== null ? tick + tickDuration : null,
 						});
 
 					} else {
@@ -130,12 +134,14 @@ class NoteEvent implements AbstractEvent {
 							delta: 0,
 							velocity: this.velocity,
 							pitch: p,
-							tick: this.tick !== null ? Utils.getTickDuration(this.duration, ticksPerBeat) + this.tick : null,
+							tick: tick !== null ? tick + tickDuration : null,
 						});
 					}
 
 					this.events.push(noteOffNew);
 				});
+
+				if (tick !== null) tick += tickDuration;
 			}
 
 		} else {
@@ -148,18 +154,20 @@ class NoteEvent implements AbstractEvent {
 						delta: (i > 0 ? 0 : Utils.getTickDuration(this.wait, ticksPerBeat)),
 						velocity: this.velocity,
 						pitch: p,
-						tick: this.tick,
+						tick,
 					});
 
 					const noteOffNew = new NoteOffEvent({
 						channel: this.channel,
 						duration: this.duration,
-						delta: Utils.getTickDuration(this.duration, ticksPerBeat),
+						delta: tickDuration,
 						velocity: this.velocity,
 						pitch: p,
+						tick: tick !== null ? tick + tickDuration : null,
 					});
 
 					this.events.push(noteOnNew, noteOffNew);
+					if (tick !== null) tick += tickDuration;
 				});
 			}
 		}

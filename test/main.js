@@ -3,6 +3,38 @@ const MidiWriter = require('..');
 
 describe('MidiWriterJS', function() {
 	describe('#NoteEvent()', function () {
+		describe('#tick', function () {
+			// Name, tick and pitch of each event in the built track.
+			function noteEvents(fields) {
+				const track = new MidiWriter.Track();
+				track.addEvent(new MidiWriter.NoteEvent(fields));
+				track.buildData();
+				return track.events.map((event) => [event.name, event.tick, event.pitch]);
+			}
+
+			const arpeggio = [
+				['NoteOnEvent', 0, 'C4'],
+				['NoteOffEvent', 128, 'C4'],
+				['NoteOnEvent', 128, 'E4'],
+				['NoteOffEvent', 256, 'E4'],
+			];
+
+			it('should play sequential notes one after another when a tick is given', function () {
+				const fields = {pitch: ['C4', 'E4'], duration: '4', sequential: true};
+				assert.deepEqual(noteEvents(fields), arpeggio);
+				assert.deepEqual(noteEvents({...fields, tick: 0}), arpeggio);
+				assert.deepEqual(
+					noteEvents({...fields, tick: 64}),
+					arpeggio.map(([name, tick, pitch]) => [name, tick + 64, pitch])
+				);
+			});
+
+			it('should play repeated notes one after another when a tick is given', function () {
+				const fields = {pitch: 'C4', duration: '4', repeat: 2};
+				assert.deepEqual(noteEvents({...fields, tick: 0}), noteEvents(fields));
+			});
+		});
+
 		describe('#getTickDuration()', function () {
 			it('should create a dotted half note if passed three quarter notes.', function () {
 				const track = new MidiWriter.Track(); // Need to instantiate to build note object
